@@ -1,18 +1,13 @@
-import { Mouse, WindowOptions } from "../types";
-import { defaultMouse } from '../utils/values';
+import { WindowOptions } from "../types";
+import { defaultMouse, Position } from '../utils/values';
 import CustomWindow from "./window";
 
 export default class WindowsManager {
   windows: CustomWindow[] = [];
-  mouse: Mouse = defaultMouse;
   
   private _grabbedWindow: CustomWindow | null = null;
+  private _mouse: Position = defaultMouse;
   
-  // set mouse(mouse: Partial<Mouse>) {
-  //   Object.assign(this._mouse, mouse);
-
-  //   // console.warn(this._mouse, mouse)
-  // }
 
   declareCustomWindow(webviewWindowOptions?: Partial<WindowOptions>, addToManager: boolean = true) {
     const newId: string = 'view' + this.windows.length;
@@ -35,16 +30,9 @@ export default class WindowsManager {
    * @returns 
    */
   checkMouseIntersections(pressed: boolean) {
-    // console.log(mouse)
-    // console.log(this.windows)
-    // if (mouse) this.windows.forEach(window => console.log(window.isMouseIntersecting(mouse)))
 
     if (pressed) {
-      // if (!this.mouse.x || !this.mouse.y) return;
-
-      // console.log(pressed)
-
-      const window = this.windows.find(window => window.movable && window.isMouseIntersecting(this.mouse));
+      const window = this.windows.find(window => window.movable && window.isMouseIntersecting(this._mouse));
 
       if (window) {
         this._grabbedWindow = window;
@@ -57,12 +45,9 @@ export default class WindowsManager {
 
   }
 
-  onMouseMove(/* delta: {x: } */) {
-    if (!this._grabbedWindow) return;
-
-    // console.log(this.mouse)
-    this._grabbedWindow.onDrag(this.mouse)
-    // this._grabbedWindow.position = this.mouse;
+  onMouseMove(mouse: {x: number, y: number}) {
+    this._mouse = mouse;
+    this._grabbedWindow?.onDrag(mouse);
   }
 
 

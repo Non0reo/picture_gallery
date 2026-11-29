@@ -8,6 +8,7 @@ export const defaultMouse: Mouse = {
   left: false,
 }
 
+export const defaultEasing: EasingParam = "outElastic(0.1, 1)";
 
 type AdditionalInputOOptions = { duration?: number, ease?: EasingParam };
 
@@ -24,7 +25,7 @@ export type Input<T> = (T & AdditionalInputOOptions) | number[];
 export type ArrayForm = [number | undefined, EasingParam | undefined, ...number[]];
 
 export const arrayForm = <T>(value: (T & AdditionalInputOOptions) | number[]): ArrayForm => 
-  Array.isArray(value) ? [1000, 'outExpo', ...value] : inputOToArray(value);
+  Array.isArray(value) ? [1000, defaultEasing, ...value] : inputOToArray(value);
 
 
 const inputOToArray = <T extends AdditionalInputOOptions>(input: T) => {
@@ -32,7 +33,7 @@ const inputOToArray = <T extends AdditionalInputOOptions>(input: T) => {
   // delete input.ease;
   // return Object.values(input) as number[];
 
-  const { duration, ease } = { duration: 1000, ease: 'outExpo', ...input};
+  const { duration, ease } = { duration: 1000, ease: defaultEasing, ...input};
   return [duration, ease, ...Object.values(input)] as ArrayForm
     // as [...number[], number | undefined, EasingParam | undefined]
 }

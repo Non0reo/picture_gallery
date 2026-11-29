@@ -2,15 +2,13 @@ import './styles.css';
 
 import { PhysicalPosition, PhysicalSize } from '@tauri-apps/api/window';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { invoke } from '@tauri-apps/api/core';
 import { createTimer, engine, Timer } from 'animejs';
 
-import { defaultMouse } from './utils/values';
 import { CustomWindow, WindowsManager } from './windows';
 import { ThreeEngine } from './three'
-import { Mouse } from './types';
 import mainMonitor from './utils/monitor'
 import { Database } from './database';
+import { listen } from '@tauri-apps/api/event';
 
 engine.pauseOnDocumentHidden = true;
 
@@ -22,40 +20,18 @@ class PictureGaleryApp {
   
   windowManager: WindowsManager = new WindowsManager();
   timer?: Timer;
-  mouse: Mouse; //Acually a Proxy object
 
   // private _isLeftPressed = false;
   private _mainWebview = currentWebview;
   private _mainCustomWindow?: CustomWindow;
   private _isMainInstance = this._mainWebview.label === 'main';
   private _threeEngine = new ThreeEngine(this._isMainInstance);
-  private _database = new Database();
   private _startupSize = 1; //It don't work with 0
   
     
   static { new PictureGaleryApp() }
 
   constructor() {
-
-    this.mouse = new Proxy<Mouse>(defaultMouse, {
-      set: (mouse: any, prop: keyof Mouse, value) => {
-
-        const hasChanged = value !== mouse[prop];
-
-        if (hasChanged) {
-          (this.windowManager.mouse as any)[prop] = value;
-
-          if (prop === 'left') 
-            this.windowManager.checkMouseIntersections(value);
-          else
-            this.windowManager.onMouseMove();
-        }
-
-        mouse[prop] = value;
-        return true;
-      }
-    });
-
 
     this._startup()
       .then(() => {
@@ -98,8 +74,6 @@ class PictureGaleryApp {
         //   ease: 'inOutQuint',
         //   // duration: 80
         // }
-
-        
 
       });
   }
@@ -162,6 +136,8 @@ class PictureGaleryApp {
     const shrink = document.querySelector('.shrink') as HTMLButtonElement;
     const database = document.querySelector('.database') as HTMLButtonElement;
 
+    console.log(database);
+
     addWindowButton?.addEventListener('click', () => {
       this.windowManager?.declareCustomWindow({
         id: 'portal',
@@ -178,9 +154,23 @@ class PictureGaleryApp {
       setTimeout(() => win.centerSize = [400, 300], 2000)
     }));
 
-    database.addEventListener('click', () => {
-      this._database.getAllPictures();
-    })
+    database.addEventListener('click', async () => {
+      const allPictures = await Database.getAllPictures();
+
+      console.log(allPictures)
+      // Database.debug();
+    });
+
+
+    const mousePress = (button: number, asPressed: boolean) => button === 1 && this.windowManager.checkMouseIntersections(asPressed);
+    
+    listen('mouse_up', e => mousePress(e.payload as number, false));
+    listen('mouse_down', e => mousePress(e.payload as number, true));
+
+    listen('mouse_move', e => {
+      const [x, y] = e.payload as [number, number];
+      this.windowManager.onMouseMove({ x, y });
+    });
   }
 
 
@@ -194,20 +184,7 @@ class PictureGaleryApp {
     // console.log(Math.round(_timer.currentTime / 10) % 4)
     if (Math.round(_timer.currentTime / 10) % 4 === 0) deltatimeParagraph.innerText = _timer.deltaTime.toString();
 
-    invoke('poll_mouse').then(value => {
-      const [pos, left] = value as [[number, number], boolean];
-      this.mouse.x = pos[0];
-      this.mouse.y = pos[1];
-      this.mouse.left = left;
-      // console.log(this.mouse)
-    });
-
-    this.windowManager.windows.forEach(win => win.update())
-
-    // if (this._isLeftPressed)
-
-    // console.log(this.windowManager)
-    // this.windowManager?.checkMouseIntersections(this.mouse)
+    this.windowManager.windows.forEach(win => win.update());
     this._threeEngine.render();
   }
 

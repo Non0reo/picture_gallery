@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import process from "node:process";
 
 const host = process.env.TAURI_DEV_HOST;
-// console.log(process.env)
+// console.log(process.env.TAURI_DEV_HOST)
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
@@ -18,9 +18,6 @@ export default defineConfig(() => ({
     strictPort: true,
     // host: host || false,
     host: '0.0.0.0',
-    headers: {
-      "Permissions-Policy": "camera=(self)"
-    },
     hmr: host
       ? {
           protocol: "ws",

@@ -1,13 +1,13 @@
 mod server;
 
 extern crate device_query;
-use device_query::{DeviceQuery, DeviceState, MouseState};
-use tauri::{Manager, Url};
+use device_query::{DeviceQuery, DeviceState, MouseState, DeviceEvents, DeviceEventsHandler};
+use tauri::{AppHandle, Emitter, Manager, Url};
 use tauri::{WebviewUrl};
 
-use local_ip_address::local_ip;
+// use local_ip_address::local_ip;
 use std::thread;
-
+use std::time::Duration;
 
 
 
@@ -54,6 +54,13 @@ fn poll_mouse() -> ((i32, i32), bool) {
 }
 
 #[tauri::command]
+fn set_window_rect(webview_window: tauri::WebviewWindow) {
+    // let local_ip = local_ip().expect("Could not find the local IP Address");
+    // let host = local_ip.to_string();
+    println!("{}", webview_window.label());
+}
+
+#[tauri::command]
 fn get_local_ip_path() -> (String, u16) {
     // let local_ip = local_ip().expect("Could not find the local IP Address");
     // let host = local_ip.to_string();
@@ -87,9 +94,6 @@ pub fn run() {
 
     // let local_ip = local_ip().expect("Could not find the local IP Address");
     // let host = local_ip.to_string();
-    let path = get_local_ip_path();
-    let host = path.0;
-    let port = path.1;
 
     // let local_ip_string = local_ip.to_string();
     // let local_ip_string = if let Ok(local_ip) = local_ip { local_ip.to_string() } else { "localhost" };
@@ -106,23 +110,79 @@ pub fn run() {
 
     // let port: u16 = 1423;
 
+
+
+    // let path = get_local_ip_path();
+    let path = ("localhost", 1420);
+    let host = path.0;
+    let port = path.1;
     println!("{}:{}", host, port);
+
+    
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(
-            tauri_plugin_localhost::Builder::new(port)
-                .host(&host)
-                .build(),
-        )
+        // .plugin(
+        //     tauri_plugin_localhost::Builder::new(port)
+        //         .host(host)
+        //         .build(),
+        // )
         .setup(move |app| {
 
-            let handle = app.handle().clone();
-            let boxed_handle = Box::new(handle);
+            // let handle = app.handle().clone();
 
-            // thread::spawn(move || {
-            //     server::init(*boxed_handle).unwrap();
-            // });
+            // let handles: [AppHandle; 3] =
+            let handles = (
+                app.handle().clone(),
+                app.handle().clone(),
+                app.handle().clone()
+            );
+            // let handles = [app.handle().clone(); 3];
+            // let handles: [AppHandle; 3] = core::array::from_fn(|i| app.handle().clone());
+
+            // let boxed_handle = Box::new(handle);
+
+
+            let device_events = DeviceEventsHandler::new(Duration::from_millis(10)).unwrap();
+
+            thread::spawn(move || {
+                // server::init(*boxed_handle).unwrap();
+                
+                // let _guard_mouse_move = device_events.on_mouse_move(move |position| {
+                //     let _ = handle.emit("mouse_move", position);
+                // });
+
+                // let _guard_mouse_move = device_events
+                //     .on_mouse_move(move |position| handles.0.emit("mouse_move", position).unwrap());
+
+                // let _guard_mouse_down = device_events
+                //     .on_mouse_down(move |mouse_down| handles.1.emit("mouse_move", mouse_down).unwrap());
+
+                // let _guard_mouse_down = device_events
+                //     .on_mouse_up(move |mouse_up| handles.2.emit("mouse_move", mouse_up).unwrap());
+
+
+                let _guard = (
+                    device_events.on_mouse_move(move |position| handles.0.emit("mouse_move", position).unwrap()),
+                    device_events.on_mouse_down(move |mouse_down| handles.1.emit("mouse_down", mouse_down).unwrap()),
+                    device_events.on_mouse_up(move |mouse_up| handles.2.emit("mouse_up", mouse_up).unwrap()),
+                );
+                // handles
+                //     .iter()
+                //     .for_each(|(i)| println!("{i}"));
+
+                // let _guardMouseReleased = device_events.on_mouse_move(move |position| {
+                //     let _ = handle.emit("mouse_move", position);
+                // });
+
+                loop {}
+
+                // loop {
+                //     println!("Executed on other thread");
+                // }
+            });
+
+
 
             // Ok(());
 
@@ -201,7 +261,7 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         // .invoke_handler(tauri::generate_handler![mouse_pos])
-        .invoke_handler(tauri::generate_handler![poll_mouse, get_local_ip_path])
+        .invoke_handler(tauri::generate_handler![poll_mouse, set_window_rect, get_local_ip_path])
         // .invoke_handler(tauri::generate_handler![get_local_ip])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

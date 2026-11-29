@@ -1,8 +1,8 @@
 import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { AnimatableObject, AnimatableParams, createAnimatable } from "animejs";
-import { Mouse, WindowOptions } from "../types";
-import { arrayForm, Input, Position, Size } from '../utils/values'
+import { WindowOptions } from "../types";
+import { arrayForm, defaultEasing, Input, Position, Size } from '../utils/values'
 import { TauriEvent } from "@tauri-apps/api/event";
 
 export default class CustomWindow {
@@ -109,7 +109,7 @@ export default class CustomWindow {
 
     const commonAnimatableParams: AnimatableParams = {
       modifier: v => +v.toFixed(0),
-      ease: 'outExpo',
+      ease: defaultEasing,
       // ease: spring({ bounce: 0.5, duration: 400 }),
       
       // onBegin(self) {
@@ -135,7 +135,7 @@ export default class CustomWindow {
     });
   }
 
-  isMouseIntersecting(mouse: Pick<Mouse, 'x' | 'y'>): boolean {
+  isMouseIntersecting(mouse: Position): boolean {
 
     return this._position.x <= mouse.x && mouse.x <= this._position.x + this._size.width
         && this._position.y <= mouse.y && mouse.y <= this._position.y + this._size.height
@@ -147,6 +147,8 @@ export default class CustomWindow {
     // console.log('UPDATE')
     pos && this._updatePosition();
     size && this._updateSize();
+
+    // invoke('set_window_rect')
 
     // this._needsUpdate = false;
   }
@@ -182,9 +184,12 @@ export default class CustomWindow {
 
   }
 
-  onDrag(mouse: Mouse) {
-    // this.center = {...mouse};
+  onDrag(mouse: Position) {
     this.center = mouse;
+    // this.center = {
+    //   x: mouse.x,
+    //   y: mouse.y,
+    // };
     // this.update(false)
   }
 }

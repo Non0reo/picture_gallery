@@ -1,6 +1,6 @@
 use tauri_build::AppManifest;
 
-const COMMANDS: &[&str] = &["poll_mouse", "get_local_ip_path"];
+const COMMANDS: &[&str] = &["poll_mouse", "set_window_rect", "get_local_ip_path"];
 
 fn main() {
     // tauri_build::build();

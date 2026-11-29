@@ -31,6 +31,7 @@
     "core:window:allow-set-always-on-top",
     "allow-poll-mouse",
     "allow-get-local-ip-path",
+    "allow-set-window-rect",
     "dialog:default"
   ]
 }
