@@ -32,7 +32,9 @@ export default class ThreeEngine {
     this.renderer.setSize( window.innerWidth, window.innerHeight );
     document.body.appendChild( this.renderer.domElement );
 
-    this.camera.position.z = 5;
+    this.camera.position.x = 25;
+    this.camera.position.y = 2;
+    this.camera.position.z = 10;
 
     window.addEventListener('resize', () => {
       // this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -48,6 +50,7 @@ export default class ThreeEngine {
 
     // this.debugOrbit = new OrbitControls(this.camera, this.renderer.domElement);
     this.debugScene();
+    this._setupLight();
 
     // this.renderer.setAnimationLoop(() => this.render())
 
@@ -78,6 +81,11 @@ export default class ThreeEngine {
     if (this.debugOrbit) this.debugOrbit.update()
   }
 
+
+  private _setupLight() {
+    const ambiantLight = new THREE.AmbientLight('white', 1);
+    this.scene.add(ambiantLight);
+  }
   
   private _digitalScene() {
     const sphere = new THREE.Mesh(
@@ -86,9 +94,10 @@ export default class ThreeEngine {
     );
     this.scene.add(sphere);
 
-    this._gltfLoader.load( 'models/TV.glb',
+    this._gltfLoader.load( 'models/scene/nature.glb',
       gltf => {
 
+        gltf.scene.rotation.y = Math.PI / 2;
         this.scene.add( gltf.scene );
 
       },
@@ -100,19 +109,22 @@ export default class ThreeEngine {
   }
 
   private _natureScene() {
-    const sphere = new THREE.Mesh(
+    const box = new THREE.Mesh(
       new THREE.BoxGeometry(),
       new THREE.MeshBasicMaterial({ wireframe: true, color: 'yellow' })
     );
-    this.scene.add(sphere);
+    this.scene.add(box);
 
-    this._gltfLoader.load( 'models/TV.glb',
+    this._gltfLoader.load( 'models/scene/nature.gltf',
       gltf => {
 
+        console.warn(gltf);
+        
+        // gltf.scene.rotation.y = Math.PI / 2;
         this.scene.add( gltf.scene );
 
       },
-      undefined,
+      (event) => console.log(event.loaded / event.total),
       error => {
         console.error(error)
       }

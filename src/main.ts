@@ -155,9 +155,10 @@ class PictureGaleryApp {
     }));
 
     database.addEventListener('click', async () => {
-      const allPictures = await Database.getAllPictures();
+      // const allPictures = await Database.fetchPictures();
+      // console.log(allPictures);
 
-      console.log(allPictures)
+      Database.getPictureCount();
       // Database.debug();
     });
 

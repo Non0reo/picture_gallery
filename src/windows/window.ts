@@ -3,7 +3,7 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { AnimatableObject, AnimatableParams, createAnimatable } from "animejs";
 import { WindowOptions } from "../types";
 import { arrayForm, defaultEasing, Input, Position, Size } from '../utils/values'
-import { TauriEvent } from "@tauri-apps/api/event";
+import { emit, TauriEvent } from "@tauri-apps/api/event";
 
 export default class CustomWindow {
   webview: WebviewWindow;
@@ -15,6 +15,7 @@ export default class CustomWindow {
   private _posAnimatable: AnimatableObject;
   private _sizeAanimatable: AnimatableObject;
   // private _needsUpdate = false;
+  private _hasFinishedRectUpdate: boolean = true;
 
   private _defaultOptions: Omit<WindowOptions, 'id'> = {
     x: 100,
@@ -115,23 +116,22 @@ export default class CustomWindow {
       // onBegin(self) {
       //   self.fps = 30
       // },
-      // onRender: () => this._needsUpdate = true
+      // onRender: _ => this._needsUpdate = true,
+      // onBegin: _ => this._needsUpdate = true,
+      // onComplete: _ => this._needsUpdate = false
+      // onComplete: _ => setTimeout(() => this._needsUpdate = false, 1000)
     };
 
     this._posAnimatable = createAnimatable(this._position, {
       x: 1000,
       y: 1000,
       ...commonAnimatableParams,
-      // onRender: async _ => await this._updatePosition()
-      // onRender: _ => this._updatePosition()
     });
 
     this._sizeAanimatable = createAnimatable(this._size, {
       width: 1000,
       height: 1000,
       ...commonAnimatableParams,
-      // onRender: async _ => await this._updateSize()
-      // onRender: _ => this._updateSize()
     });
   }
 
@@ -142,47 +142,27 @@ export default class CustomWindow {
   }
 
 
-  update(size: boolean = true, pos: boolean = true) {
+  update() {
     // if (!this._needsUpdate) return;
-    // console.log('UPDATE')
-    pos && this._updatePosition();
-    size && this._updateSize();
+    // console.log('UPDATE');
 
-    // invoke('set_window_rect')
+    const { x, y } = this.position;
+    const { width, height } = this.size;
 
-    // this._needsUpdate = false;
+    emit('set_window_rect', {
+      label: this.webview.label,
+      rect: [x, y, width, height]
+    })
   }
-
-  private _updateSize() {
-    // console.log(this._size)
-    // console.log()
-    // const now = Temporal.Now.instant().epochMilliseconds;
-    // this.webview.setSize(this._size).then(() => console.log(Temporal.Now.instant().epochMilliseconds - now))
-    this.webview.setSize(this._size)
-  }
-
-  private _updatePosition() {
-    // const now = Temporal.Now.instant().epochMilliseconds;
-    // this.webview.setPosition(this._position).then(() => console.log(Temporal.Now.instant().epochMilliseconds - now))
-    this.webview.setPosition(this._position)
-  }
-
-  // private async _updateSize() {
-  //   await this.webview.setSize(this._size)
-  // }
-
-  // private async _updatePosition() {
-  //   await this.webview.setPosition(this._position)
-  // }
 
   private _onCreation() {
     //   this.centerSize = [150, 150]
   }
 
-
   private _onError(_e: unknown) {
 
   }
+
 
   onDrag(mouse: Position) {
     this.center = mouse;
