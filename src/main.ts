@@ -9,6 +9,7 @@ import { ThreeEngine } from './three'
 import mainMonitor from './utils/monitor'
 import { Database } from './database';
 import { listen } from '@tauri-apps/api/event';
+import AudioEngine from './audio';
 
 engine.pauseOnDocumentHidden = true;
 
@@ -26,6 +27,8 @@ class PictureGaleryApp {
   private _mainCustomWindow?: CustomWindow;
   private _isMainInstance = this._mainWebview.label === 'main';
   private _threeEngine = new ThreeEngine(this._isMainInstance);
+  private _audioEngine = new AudioEngine();
+
   private _startupSize = 1; //It don't work with 0
   
     
@@ -48,7 +51,12 @@ class PictureGaleryApp {
         // this.windowManager.mainWindow.centerSize = {
         if (!this._mainCustomWindow) return;
 
+
+        
+
+
         if (this._isMainInstance) {
+
           this._mainCustomWindow.centerSize = {
             // width: 1680,
             // height: 945,
@@ -58,14 +66,20 @@ class PictureGaleryApp {
             // duration: 10000
             // duration: 80
           }
+
+          this._audioEngine.play()
+
+
         }
         else {
+
           this._mainCustomWindow.centerSize = {
             width: 400,
             height: 400,
             ease: 'inOutQuint',
             // duration: 80
           }
+
         }
 
         // this._mainCustomWindow.centerSize = {
@@ -134,6 +148,7 @@ class PictureGaleryApp {
     const addWindowButton = document.querySelector('.addWindow') as HTMLButtonElement;
     const closeWindowsButton = document.querySelector('.closeAll') as HTMLButtonElement;
     const shrink = document.querySelector('.shrink') as HTMLButtonElement;
+    const grow = document.querySelector('.grow') as HTMLButtonElement;
     const database = document.querySelector('.database') as HTMLButtonElement;
 
     console.log(database);
@@ -153,6 +168,17 @@ class PictureGaleryApp {
       setTimeout(() => win.centerSize = [100, 100], 1000)
       setTimeout(() => win.centerSize = [400, 300], 2000)
     }));
+
+    grow?.addEventListener('click', () => this.windowManager?.windows.forEach(win => {
+      win.centerSize = {
+        width: 1200,
+        height: 900,
+        ease: 'linear',
+        duration: 5000
+      }
+      this._audioEngine.shiftLowpass(5000);
+    }));
+
 
     database.addEventListener('click', async () => {
       // const allPictures = await Database.fetchPictures();

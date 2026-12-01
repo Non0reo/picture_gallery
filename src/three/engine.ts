@@ -37,11 +37,11 @@ export default class ThreeEngine {
     this.camera.position.z = 10;
 
     window.addEventListener('resize', () => {
-      // this.camera.aspect = window.innerWidth / window.innerHeight;
+      console.warn("resize!")
+      // this.camera.aspect = mainMonitor.size.width / mainMonitor.size.height;
       // this.camera.updateProjectionMatrix();
-      this.camera.aspect = mainMonitor.size.width / mainMonitor.size.height;
-      this.camera.updateProjectionMatrix();
 
+      //TODO: Make the canvas the entire screen to prevent resize + keep the setViewOffset to cut in it
       this.renderer.setSize(window.innerWidth, window.innerHeight)
     });
 
