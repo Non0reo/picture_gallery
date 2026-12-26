@@ -9,13 +9,12 @@ export default class CustomWindow {
   webview: WebviewWindow;
   movable: boolean = true;
   grabbed: boolean = false;
+  onMoving?: () => any;
 
   private _size: PhysicalSize;
   private _position: PhysicalPosition;
   private _posAnimatable: AnimatableObject;
   private _sizeAanimatable: AnimatableObject;
-  // private _needsUpdate = false;
-  private _hasFinishedRectUpdate: boolean = true;
 
   private _defaultOptions: Omit<WindowOptions, 'id'> = {
     x: 100,
@@ -125,6 +124,7 @@ export default class CustomWindow {
     this._posAnimatable = createAnimatable(this._position, {
       x: 1000,
       y: 1000,
+      onRender: _ => this.onMoving?.(),
       ...commonAnimatableParams,
     });
 
@@ -152,7 +152,7 @@ export default class CustomWindow {
     emit('set_window_rect', {
       label: this.webview.label,
       rect: [x, y, width, height]
-    })
+    });
   }
 
   private _onCreation() {

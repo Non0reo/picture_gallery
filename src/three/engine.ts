@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader, OrbitControls } from 'three/examples/jsm/Addons.js';
 import { CustomWindow } from '../windows';
 import mainMonitor from '../utils/monitor';
+import { PictureGaleryApp } from '../main';
 
 export default class ThreeEngine {
   scene: THREE.Scene;
@@ -16,34 +17,41 @@ export default class ThreeEngine {
   private _attachedWindow?: CustomWindow;
   private _isAttachedToMainInstance;
 
+  private get canvas() { return this.renderer.domElement; }
+
   constructor(representsMainInstance: boolean = false) {
     this._isAttachedToMainInstance = representsMainInstance;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera( 75, mainMonitor.size.width / mainMonitor.size.height, 0.1, 1000 );
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 
-    // this.renderer.setScissorTest(true);
+    this.renderer.setScissorTest(true);
     // this.renderer.setViewport(0, 0, mainMonitor.size.width, mainMonitor.size.height);
     // this.renderer.setScissor(0, 0, mainMonitor.size.width, mainMonitor.size.height)
+    // this.renderer.setScissor(0, 0, mainMonitor.size.width / 2, mainMonitor.size.height / 2)
 
     // this.scene.background = new THREE.Color('red');
+    this.scene.background = new THREE.Color('blue');
+
     this.renderer.shadowMap.enabled = true;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize( window.innerWidth, window.innerHeight );
-    document.body.appendChild( this.renderer.domElement );
+    this.renderer.setPixelRatio(Math.min(mainMonitor.scaleFactor, 2));
+    // this.renderer.setSize( window.innerWidth, window.innerHeight );
+    // this.renderer.setSize( mainMonitor.size.width, mainMonitor.size.height );
+    const { width, height } = mainMonitor.size.toLogical(mainMonitor.scaleFactor);
+    this.renderer.setSize( width, height );
+
+    document.body.appendChild(this.canvas);
+
+
+    // this.canvas.style.width = mainMonitor.size.width + 'px';
+    // this.canvas.style.height = mainMonitor.size.height + 'px';
+
+
 
     this.camera.position.x = 25;
     this.camera.position.y = 2;
     this.camera.position.z = 10;
 
-    window.addEventListener('resize', () => {
-      console.warn("resize!")
-      // this.camera.aspect = mainMonitor.size.width / mainMonitor.size.height;
-      // this.camera.updateProjectionMatrix();
-
-      //TODO: Make the canvas the entire screen to prevent resize + keep the setViewOffset to cut in it
-      this.renderer.setSize(window.innerWidth, window.innerHeight)
-    });
 
     this._dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.9/');
     this._gltfLoader.setDRACOLoader(this._dracoLoader);
@@ -71,11 +79,32 @@ export default class ThreeEngine {
 
     if (this._attachedWindow) {
 
-      const { x, y } = this._attachedWindow.position;
+      let { x, y } = this._attachedWindow.position.toLogical(mainMonitor.scaleFactor);
       const { width, height } = this._attachedWindow.size;
 
-      this.camera.setViewOffset(mainMonitor.size.width, mainMonitor.size.height, x, y, width, height);
+      x += 6; //Offset by 6 on x axis
+
+      this.canvas.style.left = -x + 'px'
+      this.canvas.style.top = -y + 'px';
+
+      this.renderer.setScissor(x, mainMonitor.size.toLogical(mainMonitor.scaleFactor).height - height - y, width, height);
+      
     }
+
+    
+    const mouse = PictureGaleryApp.panAnimatable as { [key: string]: () => number };
+    const pan = new THREE.Vector3(
+      mouse.y(),
+      mouse.x()
+    )
+    .subScalar(0.5)
+    .multiplyScalar(0.1);
+
+
+    this;this.camera.rotation.set(0, 0, 0);
+
+    this.camera.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), pan.x);
+    this.camera.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), pan.y);
 
     this.renderer.render(this.scene, this.camera);
     if (this.debugOrbit) this.debugOrbit.update()
@@ -119,7 +148,10 @@ export default class ThreeEngine {
       gltf => {
 
         console.warn(gltf);
-        
+
+        const tvs = gltf.scene.children.filter(object => object.name.includes('TV'))
+        console.log(tvs)
+
         // gltf.scene.rotation.y = Math.PI / 2;
         this.scene.add( gltf.scene );
 

@@ -2,7 +2,7 @@ import './styles.css';
 
 import { PhysicalPosition, PhysicalSize } from '@tauri-apps/api/window';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { createTimer, engine, Timer } from 'animejs';
+import { createAnimatable, createTimer, engine, Timer } from 'animejs';
 
 import { CustomWindow, WindowsManager } from './windows';
 import { ThreeEngine } from './three'
@@ -16,9 +16,15 @@ engine.pauseOnDocumentHidden = true;
 const currentWebview = getCurrentWebviewWindow();
 const deltatimeParagraph = document.getElementById('deltatime') as HTMLParagraphElement;
 
-//@ts-ignore The class auto execute at statup. C'est de la magie omg
-class PictureGaleryApp {
+//@ts-ignore The class auto execute at statup. C'est de la magie la vie
+export class PictureGaleryApp {
   
+  static panAnimatable = createAnimatable({ x: 0.5, y: 0.5, }, {
+    x: 3000,
+    y: 3000,
+    ease: 'out'
+  });
+
   windowManager: WindowsManager = new WindowsManager();
   timer?: Timer;
 
@@ -31,7 +37,7 @@ class PictureGaleryApp {
 
   private _startupSize = 1; //It don't work with 0
   
-    
+  
   static { new PictureGaleryApp() }
 
   constructor() {
@@ -60,8 +66,8 @@ class PictureGaleryApp {
           this._mainCustomWindow.centerSize = {
             // width: 1680,
             // height: 945,
-            width: 400,
-            height: 400,
+            width: 800,
+            height: 800,
             ease: 'inOutQuint',
             // duration: 10000
             // duration: 80
@@ -196,6 +202,10 @@ class PictureGaleryApp {
 
     listen('mouse_move', e => {
       const [x, y] = e.payload as [number, number];
+      // console.log(x / mainMonitor.size.width)
+      PictureGaleryApp.panAnimatable
+        .x(x / mainMonitor.size.width)
+        .y(y / mainMonitor.size.height);
       this.windowManager.onMouseMove({ x, y });
     });
   }
